@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Semel M2 – Pikakoodit</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0b192c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Semel M2">
+  <style>
+    :root {
+      --bg: #0b192c;
+      --card: #132844;
+      --accent: #f5c400;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #234167;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 32px;
+    }
+    .hidden { display: none !important; }
+    header {
+      position: sticky; top: 0; background: rgba(11, 25, 44, 0.96);
+      backdrop-filter: blur(8px); padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--border); z-index: 10;
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .brand { font-size: 18px; font-weight: 800; color: var(--accent); }
+    .add-btn {
+      background: var(--card); color: var(--accent); border: 1px solid var(--accent);
+      padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .search-box {
+      width: 100%; padding: 11px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card);
+      color: var(--text); font-size: 16px; outline: none; margin-bottom: 10px;
+    }
+    .search-box:focus { border-color: var(--accent); }
+    .filters { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+    .filters::-webkit-scrollbar { display: none; }
+    .chip {
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      white-space: nowrap; cursor: pointer;
+    }
+    .chip.active { background: var(--accent); color: #0b192c; border-color: var(--accent); }
+    .count-bar { font-size: 12px; color: var(--muted); padding: 10px 16px 4px; }
+    .list { padding: 6px 16px; display: flex; flex-direction: column; gap: 10px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px; display: flex; align-items: center; gap: 12px;
+    }
+    .code-badge {
+      min-width: 64px; height: 48px; background: var(--accent); color: #0b192c;
+      font-weight: 900; font-size: 19px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .info { flex: 1; min-width: 0; }
+    .title { font-size: 15px; font-weight: 700; margin-bottom: 2px; line-height: 1.3; }
+    .desc { font-size: 13px; color: var(--muted); margin-bottom: 5px; line-height: 1.3; }
+    .meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .tag {
+      font-size: 10px; font-weight: 800; text-transform: uppercase;
+      background: rgba(245, 196, 0, 0.16); color: var(--accent);
+      padding: 2px 6px; border-radius: 5px;
+    }
+    .short {
+      font-size: 10px; font-weight: 700; background: #1e3a5f; color: #bae6fd;
+      padding: 2px 6px; border-radius: 5px;
+    }
+    .del-btn {
+      background: transparent; border: none; color: var(--danger);
+      font-size: 18px; padding: 6px; cursor: pointer;
+    }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50;
+    }
+    .modal {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px; width: 100%; max-width: 360px;
+    }
+    .modal h2 { font-size: 18px; margin-bottom: 14px; color: var(--accent); }
+    .modal input, .modal select {
+      width: 100%; padding: 11px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 15px; margin-bottom: 10px;
+    }
+    .modal-actions { display: flex; gap: 10px; margin-top: 6px; }
+    .btn-sec {
+      flex: 1; padding: 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: transparent; color: var(--text); font-weight: 700; cursor: pointer;
+    }
+    .btn-save {
+      flex: 1; padding: 12px; border-radius: 10px; border: none;
+      background: var(--accent); color: #0b192c; font-weight: 800; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-top">
+      <div class="brand">Semel M2 – Pikakoodit</div>
+      <button class="add-btn" onclick="openModal()">+ Oma koodi</button>
+    </div>
+    <input id="search" class="search-box" type="search" placeholder="Hae koodilla tai nimellä..." oninput="render()" />
+    <div id="filters" class="filters"></div>
+  </header>
+  <div id="count" class="count-bar"></div>
+  <div id="list" class="list"></div>
+
+  <div id="modalBg" class="modal-bg hidden" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <h2>Lisää oma koodi</h2>
+      <input id="mCode" type="text" placeholder="Koodi (esim. 39E)" />
+      <input id="mTitle" type="text" placeholder="Toiminnon nimi" />
+      <input id="mDesc" type="text" placeholder="Lyhyt selitys" />
+      <select id="mCat">
+        <option value="Omat">Omat</option>
+        <option value="Ajo">Ajo</option>
+        <option value="Maksu">Maksu</option>
+        <option value="Kela">Kela</option>
+        <option value="Vuororaportti">Vuororaportti</option>
+        <option value="Asetukset">Asetukset</option>
+        <option value="OFF / Menu">OFF / Menu</option>
+      </select>
+      <div class="modal-actions">
+        <button class="btn-sec" onclick="closeModal()">Peruuta</button>
+        <button class="btn-save" onclick="saveCustom()">Tallenna</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BASE_CODES = [
+      { code: "21", title: "Ajovuoron aloitus", desc: "Aktivoi toiminto painikkeella", cat: "Ajo", short: "ALOITU" },
+      { code: "22", title: "Ajovuoron lopetus", desc: "Aktivoi toiminto painikkeella", cat: "Ajo", short: "LOPETU" },
+      { code: "23", title: "Tauko / lepotila", desc: "Kuljettajan taukoajo", cat: "Ajo" },
+      { code: "24", title: "Kuljettajan vaihto", desc: "Vaihda aktiivinen kuljettaja", cat: "Ajo" },
+      { code: "30", title: "Välisumma", desc: "Näytä senhetkinen summa", cat: "Maksu" },
+      { code: "31", title: "Käteismaksu", desc: "Maksa kyyti käteisellä", cat: "Maksu" },
+      { code: "32", title: "Korttimaksu", desc: "Maksupääte / pankkikortti", cat: "Maksu" },
+      { code: "33", title: "Tiliajo", desc: "Laskutus- tai yrityskorttiajo", cat: "Maksu" },
+      { code: "34", title: "Alennus", desc: "Lisää prosentti- tai euroalennus", cat: "Maksu" },
+      { code: "35", title: "Lisämaksu (vakiolisä)", desc: "Lisää määritelty lisämaksu", cat: "Maksu" },
+      { code: "36", title: "Ennakkomaksu / varaus", desc: "Ennakkotilauslisä", cat: "Maksu" },
+      { code: "37", title: "Avustuslisä", desc: "Liikuntarajoitteisen avustuslisä", cat: "Maksu" },
+      { code: "38", title: "Tavaralisä", desc: "Isot matkatavarat / eläin", cat: "Maksu" },
+      { code: "39E", title: "Muu lisä", desc: "Oma vapaavalintainen lisäsumma", cat: "Maksu" },
+      { code: "40", title: "Kela-kyyti", desc: "Kela-korvattavan ajon aloitus / kuittaus", cat: "Kela" },
+      { code: "41", title: "Kela-omavastuu", desc: "Omavastuun periminen", cat: "Kela" },
+      { code: "42", title: "Kela-peruutus / hukkakeikka", desc: "Peruuntuneen Kela-ajon kirjaus", cat: "Kela" },
+      { code: "50", title: "Kuittikopio", desc: "Tulosta viimeisimmän ajon kuitti uudelleen", cat: "Maksu" },
+      { code: "51", title: "Vuororaportti (X)", desc: "Väli-/ajantasainen vuororaportti", cat: "Vuororaportti" },
+      { code: "52", title: "Vuororaportti (Z)", desc: "Lopullinen vuororaportti ja nollaus", cat: "Vuororaportti" },
+      { code: "53", title: "Kausiraportti", desc: "Pidemmän aikavälin yhteenveto", cat: "Vuororaportti" },
+      { code: "54", title: "Autoilijakohtainen raportti", desc: "Raportti yritykselle / autoilijalle", cat: "Vuororaportti" },
+      { code: "60", title: "Odotusmaksu päälle/pois", desc: "Pakota odotuslaskenta", cat: "Ajo" },
+      { code: "61", title: "Kiinteä hinta", desc: "Syötä sovittu kiinteä hinta", cat: "Maksu" },
+      { code: "70", title: "Asetusvalikko", desc: "Mittarin perusasetukset", cat: "Asetukset" },
+      { code: "71", title: "Näytön kirkkaus", desc: "Säädä taustavaloa", cat: "Asetukset" },
+      { code: "72", title: "Äänenvoimakkuus", desc: "Painike- ja ilmoitusäänet", cat: "Asetukset" },
+      { code: "80", title: "OFF-tila / Menu", desc: "Avaa OFF-tilan päävalikko", cat: "OFF / Menu", short: "MENU" },
+      { code: "81", title: "Maksupäätteen yhteys", desc: "Tarkista verkkoyhteys", cat: "OFF / Menu", short: "YHTEYS" },
+      { code: "82", title: "Tulostimen testi", desc: "Tulosta testisivu", cat: "OFF / Menu", short: "TULOST" },
+      { code: "83", title: "Päivämäärä ja kello", desc: "Tarkista järjestelmän aika", cat: "OFF / Menu", short: "AIKA" },
+      { code: "84", title: "Ohjelmistoversio", desc: "Näytä mittarin versiotiedot", cat: "OFF / Menu", short: "VERSIO" },
+      { code: "99", title: "Uudelleenkäynnistys", desc: "Käynnistä mittari uudelleen", cat: "Asetukset", short: "RESET" }
+    ];
+
+    const CATS = ["Kaikki", "Ajo", "Maksu", "Kela", "Vuororaportti", "Asetukset", "OFF / Menu", "Omat"];
+    let activeCat = "Kaikki";
+    let customCodes = [];
+    try { customCodes = JSON.parse(localStorage.getItem("semel_m2_custom") || "[]"); } catch(e) {}
+
+    function renderFilters() {
+      const el = document.getElementById("filters");
+      el.innerHTML = CATS.map(c =>
+        `<button class="chip ${c === activeCat ? 'active' : ''}" onclick="setCat('${c}')">${c}</button>`
+      ).join("");
+    }
+
+    function setCat(c) {
+      activeCat = c;
+      renderFilters();
+      render();
+    }
+
+    function render() {
+      const q = document.getElementById("search").value.trim().toLowerCase();
+      const all = [
+        ...customCodes.map((x, i) => ({ ...x, isCustom: true, idx: i })),
+        ...BASE_CODES
+      ];
+      const filtered = all.filter(item => {
+        const matchCat = activeCat === "Kaikki" || item.cat === activeCat;
+        const matchQ = !q ||
+          item.code.toLowerCase().includes(q) ||
+          item.title.toLowerCase().includes(q) ||
+          (item.desc || "").toLowerCase().includes(q) ||
+          (item.short || "").toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+      document.getElementById("count").textContent = `Näytetään ${filtered.length} koodia`;
+      document.getElementById("list").innerHTML = filtered.map(item => `
+        <div class="card">
+          <div class="code-badge">${escapeHtml(item.code)}</div>
+          <div class="info">
+            <div class="title">${escapeHtml(item.title)} ${item.short ? `<span class="short">${escapeHtml(item.short)}</span>` : ""}</div>
+            ${item.desc ? `<div class="desc">${escapeHtml(item.desc)}</div>` : ""}
+            <div class="meta"><span class="tag">${escapeHtml(item.cat)}</span></div>
+          </div>
+          ${item.isCustom ? `<button class="del-btn" onclick="delCustom(${item.idx})" title="Poista">✕</button>` : ""}
+        </div>
+      `).join("");
+    }
+
+    function openModal() { document.getElementById("modalBg").classList.remove("hidden"); }
+    function closeModal() { document.getElementById("modalBg").classList.add("hidden"); }
+
+    function saveCustom() {
+      const code = document.getElementById("mCode").value.trim();
+      const title = document.getElementById("mTitle").value.trim();
+      const desc = document.getElementById("mDesc").value.trim();
+      const cat = document.getElementById("mCat").value;
+      if (!code || !title) return alert("Syötä vähintään koodi ja nimi.");
+      customCodes.unshift({ code, title, desc, cat });
+      try { localStorage.setItem("semel_m2_custom", JSON.stringify(customCodes)); } catch(e) {}
+      document.getElementById("mCode").value = "";
+      document.getElementById("mTitle").value = "";
+      document.getElementById("mDesc").value = "";
+      closeModal();
+      render();
+    }
+
+    function delCustom(idx) {
+      customCodes.splice(idx, 1);
+      try { localStorage.setItem("semel_m2_custom", JSON.stringify(customCodes)); } catch(e) {}
+      render();
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[m]));
+    }
+
+    renderFilters();
+    render();
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
